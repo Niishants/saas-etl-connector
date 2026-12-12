@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Git / editor
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Local config / secrets
+.env
+.env.*
+!.env.example
+
+# Test and tooling artifacts
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local-only notes and databases
+DEMO.md
+*.db
+*.sqlite3
+*.log

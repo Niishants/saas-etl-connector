@@ -1,0 +1,57 @@
+services:
+  mysql:
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-etl}
+      MYSQL_USER: ${MYSQL_USER:-etl}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-etl}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-etl}:${MYSQL_PASSWORD:-etl}@mysql:3306/${MYSQL_DATABASE:-etl}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_API_URL: ${GITHUB_API_URL:-https://api.github.com}
+      GITHUB_OWNER: ${GITHUB_OWNER:-encode}
+      GITHUB_REPO: ${GITHUB_REPO:-httpx}
+      GITHUB_PER_PAGE: ${GITHUB_PER_PAGE:-100}
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_API_URL: ${STRIPE_API_URL:-https://api.stripe.com/v1}
+      STRIPE_PAGE_SIZE: ${STRIPE_PAGE_SIZE:-100}
+      HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}
+      HUBSPOT_API_URL: ${HUBSPOT_API_URL:-https://api.hubapi.com}
+      HUBSPOT_PAGE_SIZE: ${HUBSPOT_PAGE_SIZE:-100}
+      HTTP_TIMEOUT: ${HTTP_TIMEOUT:-30}
+      HTTP_MAX_RETRIES: ${HTTP_MAX_RETRIES:-5}
+      HTTP_BACKOFF_MIN: ${HTTP_BACKOFF_MIN:-2}
+      HTTP_BACKOFF_MAX: ${HTTP_BACKOFF_MAX:-60}
+      HTTP_JITTER: ${HTTP_JITTER:-1}
+      BATCH_SIZE: ${BATCH_SIZE:-500}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  mysql_data:
